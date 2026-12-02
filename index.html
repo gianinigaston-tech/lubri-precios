@@ -338,9 +338,11 @@ function precio(monto, m, b, regular) {
   const total = redondear(a);
   const c = plan ? plan.c : 1;
   /* posnet que suma su propio interés (Sipago): monto a cargar para que el cliente pague exactamente el total */
+  /* con tarjeta siempre se muestra cuánto cargar: si el posnet suma interés se divide por su coeficiente, si no se carga el mismo total */
   const k = plan && !plan.si ? Number(plan.pos) || 0 : 0;
-  const posnet = k > 1 ? Math.ceil(total / k) : null;
-  return { total, c, cuota: total / c, si: !!(plan && plan.si), posnet };
+  const tarjeta = m !== 'ef' && m !== 'tr';
+  const posnet = !tarjeta ? null : k > 1 ? Math.ceil(total / k) : total;
+  return { total, c, cuota: total / c, si: !!(plan && plan.si), posnet, posSuma: k > 1 };
 }
 
 /* fotos de productos: viven en la página de GitHub (carpeta img/) */
@@ -713,7 +715,7 @@ function renderCart() {
     <div class="totals">
       <div class="trow big"><span>${efDesc() ? `Total en efectivo (−${efDesc()}%)` : 'Total efectivo / transf.'}</span><b>${fmt(ef.total)}</b></div>
       ${efDesc() ? `<div class="trow"><span>Por transferencia (sin descuento)</span><b>${fmt(precio(tot, 'tr', null, S.regular).total)}</b></div>` : ''}
-      ${S.mode !== 'ef' ? `<div class="trow big"><span>${esc(modeLabel(S.mode, bancoActual()))}</span><b>${cur ? fmt(cur.total) : 'No disponible'}</b></div>${cur && cur.c > 1 ? `<div class="trow"><span>${cur.c} cuotas de</span><b>${fmt(cur.cuota)}</b></div>` : ''}${cur && cur.posnet ? `<div class="trow"><span><b>Cargar en el posnet</b> (el posnet suma el interés)</span><b class="pos" style="font-size:1rem">${fmt(cur.posnet)}</b></div>` : ''}` : ''}
+      ${S.mode !== 'ef' ? `<div class="trow big"><span>${esc(modeLabel(S.mode, bancoActual()))}</span><b>${cur ? fmt(cur.total) : 'No disponible'}</b></div>${cur && cur.c > 1 ? `<div class="trow"><span>${cur.c} cuotas de</span><b>${fmt(cur.cuota)}</b></div>` : ''}${cur && cur.posnet ? `<div class="trow"><span><b>Cargar en el posnet</b>${cur.posSuma ? ' (el posnet suma el interés)' : ' (el cliente paga esto)'}</span><b class="pos" style="font-size:1rem">${fmt(cur.posnet)}</b></div>` : ''}` : ''}
       ${S.regular ? `<div class="trow"><span>Incluye descuento cliente regular</span><b>−${esc(ST.cfg.regular)}%</b></div>` : ''}
     </div>
     ${faltan ? `<div class="note">Hay ${faltan} producto${faltan > 1 ? 's' : ''} que ya no está en las listas y no suma al total.</div>` : ''}
